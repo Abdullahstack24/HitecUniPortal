@@ -1,0 +1,157 @@
+@page
+@model HitecUniPortal.Pages.FinanceDashboardModel
+@{
+    ViewData["Title"] = "Finance Dashboard";
+}
+
+<style>
+    :root {
+        --glass-bg: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --accent: #10b981; /* Emerald */
+        --danger: #ef4444; /* Red */
+    }
+    .dashboard-header {
+        text-align: center;
+        padding: 3rem 0;
+        animation: fadeInDown 0.8s ease;
+    }
+    .btn-custom {
+        background: var(--accent);
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+    .btn-custom:hover {
+        background: #059669;
+    }
+    .input-custom {
+        background: rgba(0,0,0,0.2);
+        border: 1px solid var(--glass-border);
+        color: white;
+        padding: 0.4rem;
+        border-radius: 6px;
+        width: 120px;
+    }
+    @@keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<div class="container py-5">
+    <div class="dashboard-header text-center mb-5">
+        <h1 class="display-4 fw-bold text-white">Finance Portal</h1>
+        <p class="lead text-muted">Manage fee payments, track revenue analytics, and register new collections.</p>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show bg-success bg-opacity-25 border-success text-white mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show bg-danger bg-opacity-25 border-danger text-white mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Semester Analytics -->
+    <div class="glass-card mb-4">
+        <h3 class="text-info mb-3"><i class="bi bi-bar-chart"></i> Semester Revenue Overview</h3>
+        <p class="text-muted small">Aggregated fee collections and pending dues computed using PIVOT & Running Totals.</p>
+        <div class="table-responsive">
+            <table class="table-custom text-center">
+                <thead>
+                    <tr>
+                        <th>Semester</th>
+                        <th>Paid Total</th>
+                        <th>Pending Total</th>
+                        <th>Running Total (Paid)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stat in Model.Analytics)
+                    {
+                        <tr>
+                            <td><strong>@stat.Semester</strong></td>
+                            <td class="text-success fw-bold">$@stat.PaidTotal.ToString("N2")</td>
+                            <td class="text-warning fw-bold">$@stat.PendingTotal.ToString("N2")</td>
+                            <td class="text-info fw-bold">$@stat.RunningTotalPaid.ToString("N2")</td>
+                        </tr>
+                    }
+                    @if (Model.Analytics.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-muted py-4">No analytics data available yet.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Fee Defaulters -->
+    <div class="glass-card">
+        <h3 class="text-info mb-3"><i class="bi bi-cash-coin"></i> Outstanding Balances (vw_FeeDefaulters)</h3>
+        <p class="text-muted small">Unpaid invoices that have passed their due dates.</p>
+        <div class="table-responsive">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>StudentID</th>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Fee Slip ID</th>
+                        <th>Amount Due</th>
+                        <th>Due Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.FeeDefaulters != null)
+                    {
+                        @foreach (var defaulter in Model.FeeDefaulters)
+                        {
+                            <tr>
+                                <td>#@defaulter.StudentID</td>
+                                <td><span class="text-white fw-bold">@defaulter.Name</span></td>
+                                <td>@defaulter.Email</td>
+                                <td>#@defaulter.FeeID</td>
+                                <td style="color: var(--danger); font-weight: bold;">$@defaulter.Amount.ToString("N2")</td>
+                                <td>@defaulter.DueDate.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <form method="post" asp-page-handler="PayFee" class="d-inline-flex gap-2 align-items-center">
+                                        <input type="hidden" name="feeId" value="@defaulter.FeeID" />
+                                        <input type="number" name="amount" class="input-custom form-control form-control-sm" value="@defaulter.Amount" step="0.01" required />
+                                        <button type="submit" class="btn btn-sm btn-success text-white">Record Payment</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (System.Linq.Enumerable.Count(Model.FeeDefaulters) == 0)
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">No outstanding fee defaulters found.</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No data loaded.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,463 @@
+@page
+@model HitecUniPortal.Pages.StudentDashboardModel
+@{
+    ViewData["Title"] = "Student Dashboard";
+    var initials = (Model.StudentProfile?.Name ?? "S").Split(' ');
+    var avatarText = initials.Length >= 2
+        ? $"{initials[0][0]}{initials[initials.Length - 1][0]}"
+        : (Model.StudentProfile?.Name ?? "S").Substring(0, 1).ToUpper();
+    var cgpa = Model.StudentProfile?.CGPA ?? 0;
+    var cgpaClass = cgpa >= 3.5m ? "green" : cgpa >= 2.0m ? "indigo" : "red";
+    var balance = Model.StudentProfile?.Balance ?? 0;
+}
+
+@section Styles {
+<style>
+    body { background: var(--clr-bg-deep); }
+</style>
+}
+
+<!-- ── HERO ────────────────────────────────────── -->
+<div class="dash-hero">
+    <div class="container">
+        <span class="dash-hero-badge">
+            <i class="bi bi-mortarboard-fill"></i> Student Portal
+        </span>
+        <h1 class="dash-hero-title">Welcome back, @(Model.StudentProfile?.Name?.Split(' ')[0] ?? "Student") 👋</h1>
+        <p class="dash-hero-subtitle">Your academic overview and campus services — all in one place.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+
+    <!-- ── ALERTS ────────────────────────────────── -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert-prem success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert-prem danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- ── STAT CARDS ─────────────────────────────── -->
+    <div class="stats-row cols-4 mb-4">
+        <div class="stat-card">
+            <div class="stat-icon-wrap indigo"><i class="bi bi-patch-star-fill text-white"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">CGPA</div>
+                <div class="stat-value @cgpaClass">@cgpa.ToString("F2")</div>
+                <div class="stat-note">Current GPA</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon-wrap @(balance > 0 ? "rose" : "emerald")"><i class="bi bi-wallet2 text-white"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">Balance Due</div>
+                <div class="stat-value @(balance > 0 ? "red" : "green")">$@balance</div>
+                <div class="stat-note">@(balance > 0 ? "Outstanding" : "All Clear")</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon-wrap cyan"><i class="bi bi-journal-bookmark-fill text-white"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">Courses</div>
+                <div class="stat-value indigo">@Model.EnrolledCourses.Count</div>
+                <div class="stat-note">Enrolled this semester</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon-wrap amber"><i class="bi bi-book-half text-white"></i></div>
+            <div class="stat-body">
+                <div class="stat-label">Library</div>
+                <div class="stat-value amber">@Model.LibraryBorrowings.Count(b => !(bool)b.IsReturned)</div>
+                <div class="stat-note">Active loans</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PROFILE + HOSTEL ───────────────────────── -->
+    <div class="row g-4 mb-2">
+        <div class="col-lg-8">
+            <div class="profile-card">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="profile-avatar student fs-4">@avatarText</div>
+                    <div>
+                        <p class="profile-name">@Model.StudentProfile?.Name</p>
+                        <p class="profile-email"><i class="bi bi-envelope me-1"></i>@Model.StudentProfile?.Email</p>
+                    </div>
+                    <div class="ms-auto">
+                        <form method="post" asp-page-handler="DownloadTranscript">
+                            <input type="hidden" name="studentId" value="@Model.StudentProfile?.StudentID" />
+                            <button type="submit" class="btn-prem outline-indigo">
+                                <i class="bi bi-file-earmark-pdf"></i> Transcript
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="profile-divider"></div>
+                <div class="profile-meta-grid">
+                    <div class="profile-meta-item">
+                        <div class="profile-meta-label">Student ID</div>
+                        <div class="profile-meta-value text">#@Model.StudentProfile?.StudentID</div>
+                    </div>
+                    <div class="profile-meta-item">
+                        <div class="profile-meta-label">CGPA</div>
+                        <div class="profile-meta-value @cgpaClass">@cgpa.ToString("F2")</div>
+                    </div>
+                    <div class="profile-meta-item">
+                        <div class="profile-meta-label">Balance Due</div>
+                        <div class="profile-meta-value @(balance > 0 ? "red" : "green")">$@balance</div>
+                    </div>
+                    <div class="profile-meta-item">
+                        <div class="profile-meta-label">Active Loans</div>
+                        <div class="profile-meta-value indigo">@Model.LibraryBorrowings.Count(b => !(bool)b.IsReturned)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="panel-card h-100">
+                <div class="panel-card-header">
+                    <h3 class="panel-card-title">
+                        <span class="title-icon amber"><i class="bi bi-building"></i></span>
+                        Accommodation
+                    </h3>
+                </div>
+                @if (Model.HostelAllocation != null)
+                {
+                    <div class="hostel-card">
+                        <div class="hostel-icon"><i class="bi bi-house-door-fill"></i></div>
+                        <div>
+                            <div class="hostel-name">@Model.HostelAllocation.HostelName</div>
+                            <div class="hostel-detail">Room <strong>@Model.HostelAllocation.RoomNumber</strong></div>
+                            <div class="hostel-detail mt-1">Since @Model.HostelAllocation.AllocationDate.ToString("MMM dd, yyyy")</div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-house-slash"></i>
+                        <p>No hostel room allocated yet.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ── ENROLLED COURSES ───────────────────────── -->
+    <div class="panel-card">
+        <div class="panel-card-header">
+            <div>
+                <h3 class="panel-card-title">
+                    <span class="title-icon cyan"><i class="bi bi-journal-bookmark-fill"></i></span>
+                    Current Enrollments
+                </h3>
+                <p class="panel-card-desc">Courses you're registered in — attendance and grade overview.</p>
+            </div>
+            <span class="prem-badge info">@Model.EnrolledCourses.Count courses</span>
+        </div>
+        <div class="table-wrapper">
+            <table class="prem-table">
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Semester</th>
+                        <th>Instructor</th>
+                        <th>Credits</th>
+                        <th>Attendance</th>
+                        <th>Marks</th>
+                        <th>Grade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var course in Model.EnrolledCourses)
+                    {
+                        var high = course.AttendancePercentage >= 75m;
+                        var gradeLetter = course.LetterGrade?.ToUpper() ?? "NA";
+                        var gradeClass = gradeLetter.StartsWith("A") ? "A" : gradeLetter.StartsWith("B") ? "B" : gradeLetter.StartsWith("C") ? "C" : gradeLetter == "F" ? "F" : "NA";
+                        <tr>
+                            <td><span class="cell-primary">@course.CourseName</span></td>
+                            <td>@course.SemesterName</td>
+                            <td>@course.FacultyName</td>
+                            <td><span class="prem-badge secondary">@course.Credits Cr</span></td>
+                            <td>
+                                <div class="attend-bar">
+                                    <div class="attend-track">
+                                        <div class="attend-fill @(high ? "high" : "low")" style="width:@(Math.Min((decimal)course.AttendancePercentage, 100m))%"></div>
+                                    </div>
+                                    <span class="attend-pct @(high ? "high" : "low")">@course.AttendancePercentage.ToString("F1")%</span>
+                                </div>
+                            </td>
+                            <td>@(course.Marks?.ToString("F1") ?? "—")</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(course.LetterGrade))
+                                {
+                                    <span class="grade-pill @gradeClass">@course.LetterGrade</span>
+                                }
+                                else
+                                {
+                                    <span class="prem-badge secondary">Pending</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.EnrolledCourses.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-journal-x"></i>
+                                    <p>You are not enrolled in any sections yet.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ── OPEN COURSE REGISTRATION ──────────────── -->
+    <div class="panel-card">
+        <div class="panel-card-header">
+            <div>
+                <h3 class="panel-card-title">
+                    <span class="title-icon indigo"><i class="bi bi-calendar-plus"></i></span>
+                    Open Course Registration
+                </h3>
+                <p class="panel-card-desc">Register for active sections in the upcoming semester.</p>
+            </div>
+            <span class="prem-badge info">@Model.AvailableSections.Count available</span>
+        </div>
+        <div class="table-wrapper">
+            <table class="prem-table">
+                <thead>
+                    <tr>
+                        <th>Section</th>
+                        <th>Course</th>
+                        <th>Semester</th>
+                        <th>Faculty</th>
+                        <th>Credits</th>
+                        <th>Seats</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var sec in Model.AvailableSections)
+                    {
+                        var isFull = sec.SeatCount >= sec.MaxSeats;
+                        <tr>
+                            <td><span class="cell-id">#@sec.SectionID</span></td>
+                            <td><span class="cell-primary">@sec.CourseName</span></td>
+                            <td>@sec.SemesterName</td>
+                            <td>@sec.FacultyName</td>
+                            <td><span class="prem-badge secondary">@sec.Credits Cr</span></td>
+                            <td>
+                                @if (isFull)
+                                {
+                                    <span class="prem-badge danger"><i class="bi bi-x-circle"></i> Full</span>
+                                }
+                                else
+                                {
+                                    <span class="prem-badge success">@sec.SeatCount / @sec.MaxSeats</span>
+                                }
+                            </td>
+                            <td>
+                                <form method="post" asp-page-handler="RegisterCourse">
+                                    <input type="hidden" name="studentId" value="@Model.StudentProfile?.StudentID" />
+                                    <input type="hidden" asp-for="SectionIDToRegister" value="@sec.SectionID" />
+                                    <button type="submit" class="btn-prem outline-indigo sm" @(isFull ? "disabled" : "")>
+                                        <i class="bi bi-plus-circle"></i> Register
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.AvailableSections.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-calendar-x"></i>
+                                    <p>No sections are currently open for registration.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ── FEES + PAYMENT HISTORY ─────────────────── -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="panel-card accent-rose h-100">
+                <div class="panel-card-header">
+                    <div>
+                        <h3 class="panel-card-title">
+                            <span class="title-icon rose"><i class="bi bi-wallet2"></i></span>
+                            Fee Payment Portal
+                        </h3>
+                        <p class="panel-card-desc">Pay outstanding invoices below.</p>
+                    </div>
+                </div>
+                @if (Model.StudentFees.Count > 0)
+                {
+                    <form method="post" asp-page-handler="PayFee">
+                        <input type="hidden" name="studentId" value="@Model.StudentProfile?.StudentID" />
+                        <div class="form-field">
+                            <label>Select Fee Slip</label>
+                            <select asp-for="FeeIDToPay" class="prem-select">
+                                @foreach (var fee in Model.StudentFees)
+                                {
+                                    <option value="@fee.FeeID">@fee.SemesterName — $@fee.Amount (Due @fee.DueDate.ToString("MMM dd, yyyy"))</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label>Amount to Pay</label>
+                            <div class="input-prefix-group">
+                                <span class="prefix">$</span>
+                                <input type="number" step="0.01" class="prem-input" asp-for="PaymentAmount" placeholder="0.00" required />
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-prem success full-width mt-2">
+                            <i class="bi bi-lightning-charge-fill"></i> Pay Now
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-shield-check" style="color:#34d399;"></i>
+                        <p>All fees paid! No outstanding balance.</p>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="panel-card h-100">
+                <div class="panel-card-header">
+                    <div>
+                        <h3 class="panel-card-title">
+                            <span class="title-icon emerald"><i class="bi bi-clock-history"></i></span>
+                            Payment History
+                        </h3>
+                        <p class="panel-card-desc">Your recent transaction records.</p>
+                    </div>
+                </div>
+                <div class="table-wrapper scrollable">
+                    <table class="prem-table">
+                        <thead>
+                            <tr>
+                                <th>Semester</th>
+                                <th>Amount Paid</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var fee in Model.PaymentHistory)
+                            {
+                                <tr>
+                                    <td>@fee.Semester</td>
+                                    <td><span class="prem-badge success">+$@fee.Amount</span></td>
+                                    <td style="font-size:0.8rem; color:var(--clr-text-sub)">@fee.PaymentDate.ToString("MMM dd, yyyy HH:mm")</td>
+                                </tr>
+                            }
+                            @if (Model.PaymentHistory.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="3">
+                                        <div class="empty-state" style="padding:1.5rem 0">
+                                            <i class="bi bi-receipt" style="font-size:1.5rem"></i>
+                                            <p>No past payments recorded.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── LIBRARY BORROWINGS ─────────────────────── -->
+    <div class="panel-card">
+        <div class="panel-card-header">
+            <div>
+                <h3 class="panel-card-title">
+                    <span class="title-icon amber"><i class="bi bi-book-half"></i></span>
+                    Library Borrowing Records
+                </h3>
+                <p class="panel-card-desc">Active and returned library items issued to you.</p>
+            </div>
+            <span class="prem-badge warning">@Model.LibraryBorrowings.Count(b => !(bool)b.IsReturned) active</span>
+        </div>
+        <div class="table-wrapper">
+            <table class="prem-table">
+                <thead>
+                    <tr>
+                        <th>Loan ID</th>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Issued</th>
+                        <th>Due Date</th>
+                        <th>Returned</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var borrow in Model.LibraryBorrowings)
+                    {
+                        <tr>
+                            <td><span class="cell-id">#@borrow.BorrowID</span></td>
+                            <td><span class="cell-primary">@borrow.Title</span></td>
+                            <td>@borrow.ItemType</td>
+                            <td style="font-size:0.8rem">@borrow.BorrowDate.ToString("MMM dd, yyyy")</td>
+                            <td style="font-size:0.8rem">@borrow.DueDate.ToString("MMM dd, yyyy")</td>
+                            <td style="font-size:0.8rem">@(borrow.ReturnDate?.ToString("MMM dd, yyyy") ?? "—")</td>
+                            <td>
+                                @if (borrow.IsReturned)
+                                {
+                                    <span class="prem-badge success"><i class="bi bi-check2"></i> Returned</span>
+                                }
+                                else if (DateTime.Today > borrow.DueDate)
+                                {
+                                    <span class="prem-badge danger"><i class="bi bi-exclamation-circle"></i> Overdue</span>
+                                }
+                                else
+                                {
+                                    <span class="prem-badge warning"><i class="bi bi-hourglass-split"></i> Out</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.LibraryBorrowings.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-book"></i>
+                                    <p>No library borrowing history found.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

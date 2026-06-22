@@ -1,0 +1,87 @@
+@page
+@model HitecUniPortal.Pages.ExecutionPlansModel
+@{
+    ViewData["Title"] = "Execution Plans Viewer";
+}
+
+<style>
+    :root {
+        --glass-bg: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --accent: #8b5cf6;
+    }
+    body {
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        color: #f8fafc;
+        font-family: 'Inter', sans-serif;
+    }
+    .glass-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+    .table-custom { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    .table-custom th, .table-custom td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--glass-border); }
+    .table-custom th { color: #cbd5e1; font-weight: 600; }
+    pre { white-space: pre-wrap; word-wrap: break-word; color: #a5b4fc; }
+</style>
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="display-4 fw-bold">Query Execution Plans</h1>
+        <p class="lead">Database Performance Monitoring (<i class="text-info">sys.dm_exec_query_plan</i>)</p>
+    </div>
+
+    <div class="glass-card">
+        <h3>Top 10 Expensive Queries</h3>
+        <div class="table-responsive">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Total Worker Time</th>
+                        <th>Execution Count</th>
+                        <th>Query Text</th>
+                        <th>Execution Plan (XML)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var plan in Model.Plans)
+                    {
+                        <tr>
+                            <td>@plan.TotalWorkerTime</td>
+                            <td>@plan.ExecutionCount</td>
+                            <td><pre>@plan.QueryText</pre></td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#planModal-@plan.Id">
+                                    View XML
+                                </button>
+                                <!-- Modal -->
+                                <div class="modal fade" id="planModal-@plan.Id" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                                        <div class="modal-content bg-dark text-light border-secondary">
+                                            <div class="modal-header border-secondary">
+                                                <h5 class="modal-title">Execution Plan XML</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <pre>@plan.QueryPlan</pre>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Plans.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-center text-muted">No execution plans available (You may need VIEW SERVER STATE permission).</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
